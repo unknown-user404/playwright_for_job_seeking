@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"テストは未整備です。npm test は未実装のため終了します。\" && exit 1"
   },
   "keywords": [],
   "author": "",

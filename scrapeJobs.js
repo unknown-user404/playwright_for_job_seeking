@@ -1,7 +1,11 @@
 const { chromium } = require('playwright');
 const enJapan = require('./scrapers/enJapan');
+const cdc = require('./scrapers/cdc');
 
-const scrapers = [enJapan];
+const scrapers = [
+  enJapan,
+  cdc,
+];
 
 function normalizeJob(job, source) {
   return {
