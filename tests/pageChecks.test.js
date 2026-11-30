@@ -5,6 +5,7 @@ const {
   navigateToUrl,
 } = require('../scrapers/pageChecks');
 
+// PlaywrightのPageのうち、共通チェックが使うメソッドだけを用意したテスト用オブジェクトです。
 function createPage(url, passwordFields = 0) {
   return {
     url: () => url,
@@ -14,6 +15,7 @@ function createPage(url, passwordFields = 0) {
   };
 }
 
+// HTTPステータスに応じたok()の結果を返す、テスト用レスポンスです。
 function createResponse(status) {
   return {
     ok: () => status >= 200 && status < 300,
@@ -86,6 +88,7 @@ test('wraps navigation failures with site and URL context', async () => {
   await navigateToUrl(successfulPage, url, 'エン派遣', 'haken.en-japan.com');
 
   const failedPage = createPage(url);
+  // goto が通信エラーを投げる状況を再現します。
   failedPage.goto = async () => {
     throw new Error('network unavailable');
   };

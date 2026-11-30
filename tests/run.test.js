@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { run } = require('../index');
 
+// スクレイピングが失敗した場合、古いjobs.jsonを上書きしないことを確認します。
 test('does not save results when scraping fails', async () => {
   const scrapeError = new Error('scraping failed');
   let saveCalled = false;
@@ -27,6 +28,7 @@ test('saves and reports results after scraping succeeds', async () => {
   const events = [];
   const messages = [];
 
+  // 保存関数を模擬し、スクレイピングの後に一度だけ呼ばれることを確認します。
   await run({
     scrape: async () => {
       events.push('scrape');

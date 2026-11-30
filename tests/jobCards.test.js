@@ -2,12 +2,14 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { buildPageSignature, extractJobCards } = require('../scrapers/jobCards');
 
+// 実際のブラウザー要素の代わりに、querySelector だけを持つ簡単なテスト用カードを作ります。
 function createCard(elements) {
   return {
     querySelector: selector => elements[selector] || null,
   };
 }
 
+// jobCards の処理をブラウザーなしで試すため、一時的にグローバルの document を置き換えます。
 async function withMockDocument(cards, callback) {
   const hadDocument = Object.prototype.hasOwnProperty.call(globalThis, 'document');
   const originalDocument = globalThis.document;
@@ -28,6 +30,7 @@ async function withMockDocument(cards, callback) {
 }
 
 test('extracts shared job-card fields and supports a site company override', async () => {
+  // 1枚目は正常な求人、2枚目はタイトルが無いので除外されるケースです。
   const cards = [
     createCard({
       '.title': { innerText: '  Frontend engineer  ', href: 'https://jobs.example/1' },
@@ -47,6 +50,7 @@ test('extracts shared job-card fields and supports a site company override', asy
     companyFields: ['.company'],
   };
 
+  // Playwright の evaluate を模擬し、渡された処理をテスト用 document 上で実行します。
   const jobs = await withMockDocument(cards, () => extractJobCards(
     { evaluate: async (callback, argument) => callback(argument) },
     selectors,
@@ -74,6 +78,7 @@ test('falls back to title links and card company fields', async () => {
     companyFields: ['.company'],
   };
 
+  // URL専用セレクターが無い場合はタイトルリンク、企業リンクが無い場合は企業欄を使います。
   const jobs = await withMockDocument(cards, () => extractJobCards(
     { evaluate: async (callback, argument) => callback(argument) },
     selectors,
@@ -87,6 +92,7 @@ test('falls back to title links and card company fields', async () => {
 });
 
 test('builds page signatures from URLs and falls back to title and company', () => {
+  // URLがある求人と、URLが無いためタイトル・企業名で識別する求人の両方を確認します。
   assert.equal(
     buildPageSignature([
       { title: 'Job one', origin_company: 'Agency', url: 'https://jobs.example/1' },

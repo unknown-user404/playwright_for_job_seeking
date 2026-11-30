@@ -4,6 +4,7 @@ const enJapan = require('../scrapers/enJapan');
 const cdc = require('../scrapers/cdc');
 const siteTemplate = require('../scrapers/siteTemplate');
 
+// 新しいサイトを追加するときも、共通の名前・ドメイン・実行関数を公開する約束を守ります。
 test('active scrapers expose the shared site interface', () => {
   for (const scraper of [enJapan, cdc]) {
     assert.equal(typeof scraper.name, 'string');
@@ -14,6 +15,7 @@ test('active scrapers expose the shared site interface', () => {
   }
 });
 
+// 未設定のテンプレートが間違って実行されても、サイトへ接続しないことを確認します。
 test('the unconfigured template fails closed', async () => {
   await assert.rejects(
     siteTemplate.scrape({}),
