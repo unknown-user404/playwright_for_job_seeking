@@ -1,0 +1,77 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const { assertSuccessfulNavigation } = require('../scrapers/pageChecks');
+
+function createPage(url, passwordFields = 0) {
+  return {
+    url: () => url,
+    locator: () => ({
+      count: async () => passwordFields,
+    }),
+  };
+}
+
+function createResponse(status) {
+  return {
+    ok: () => status >= 200 && status < 300,
+    status: () => status,
+  };
+}
+
+test('accepts a successful page on the expected host', async () => {
+  await assertSuccessfulNavigation(
+    createPage('https://haken.en-japan.com/kanto/list_wish/'),
+    createResponse(200),
+    'エン派遣',
+    'haken.en-japan.com',
+    'https://haken.en-japan.com/kanto/list_wish/',
+  );
+});
+
+test('rejects missing and unsuccessful responses', async () => {
+  const page = createPage('https://haken.en-japan.com/kanto/list_wish/');
+
+  await assert.rejects(
+    assertSuccessfulNavigation(page, null, 'エン派遣', 'haken.en-japan.com', 'https://example.com'),
+    /レスポンスを確認できません/,
+  );
+  await assert.rejects(
+    assertSuccessfulNavigation(page, createResponse(503), 'エン派遣', 'haken.en-japan.com', 'https://example.com'),
+    /HTTP 503/,
+  );
+});
+
+test('rejects login pages and unexpected hosts', async () => {
+  await assert.rejects(
+    assertSuccessfulNavigation(
+      createPage('https://haken.en-japan.com/login'),
+      createResponse(200),
+      'エン派遣',
+      'haken.en-japan.com',
+      'https://haken.en-japan.com/login',
+    ),
+    /ログイン画面/,
+  );
+
+  await assert.rejects(
+    assertSuccessfulNavigation(
+      createPage('https://haken.en-japan.com/list', 1),
+      createResponse(200),
+      'エン派遣',
+      'haken.en-japan.com',
+      'https://haken.en-japan.com/list',
+    ),
+    /ログイン画面/,
+  );
+
+  await assert.rejects(
+    assertSuccessfulNavigation(
+      createPage('https://other.example/login'),
+      createResponse(200),
+      'エン派遣',
+      'haken.en-japan.com',
+      'https://haken.en-japan.com/list',
+    ),
+    /想定外のページ/,
+  );
+});
