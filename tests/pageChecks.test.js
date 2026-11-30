@@ -1,6 +1,9 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { assertSuccessfulNavigation } = require('../scrapers/pageChecks');
+const {
+  assertSuccessfulNavigation,
+  navigateToUrl,
+} = require('../scrapers/pageChecks');
 
 function createPage(url, passwordFields = 0) {
   return {
@@ -73,5 +76,22 @@ test('rejects login pages and unexpected hosts', async () => {
       'https://haken.en-japan.com/list',
     ),
     /想定外のページ/,
+  );
+});
+
+test('wraps navigation failures with site and URL context', async () => {
+  const url = 'https://haken.en-japan.com/kanto/list_wish/';
+  const successfulPage = createPage(url);
+  successfulPage.goto = async () => createResponse(200);
+  await navigateToUrl(successfulPage, url, 'エン派遣', 'haken.en-japan.com');
+
+  const failedPage = createPage(url);
+  failedPage.goto = async () => {
+    throw new Error('network unavailable');
+  };
+
+  await assert.rejects(
+    navigateToUrl(failedPage, url, 'エン派遣', 'haken.en-japan.com'),
+    /エン派遣ページへの遷移に失敗しました.*network unavailable/,
   );
 });

@@ -1,4 +1,5 @@
-const { assertSuccessfulNavigation } = require('./pageChecks');
+const { navigateToUrl } = require('./pageChecks');
+const { buildPageSignature, extractJobCards } = require('./jobCards');
 
 const config = {
   name: 'エン派遣',
@@ -20,14 +21,7 @@ const config = {
 
 async function navigateToPage(page, pageNumber) {
   const url = `${config.baseUrl}${pageNumber}`;
-  let response;
-  try {
-    response = await page.goto(url);
-  } catch (error) {
-    throw new Error(`${config.name}ページへの遷移に失敗しました (${url}): ${error.message}`);
-  }
-
-  await assertSuccessfulNavigation(page, response, config.name, config.source, url);
+  await navigateToUrl(page, url, config.name, config.source);
 
   try {
     await page.waitForFunction(cardsSelector => {
@@ -47,35 +41,22 @@ async function navigateToPage(page, pageNumber) {
 }
 
 async function extractJobs(page) {
-  return page.evaluate(selectors => {
-    const text = document.body?.innerText || '';
-    const range = text.match(/([\d,]+)\s*件中\s*([\d,]+)\s*～\s*([\d,]+)\s*件を表示中/);
-    const total = text.match(/([\d,]+)\s*件中/);
-    const jobs = Array.from(document.querySelectorAll(selectors.cards))
-      .map(card => {
-        const titleLink = card.querySelector(selectors.title);
-        const title = titleLink?.innerText.trim();
-        const companyLink = selectors.companyLinks
-          .map(selector => card.querySelector(selector))
-          .find(element => element);
-        const companyField = companyLink || selectors.companyFields
-          .map(selector => card.querySelector(selector))
-          .find(element => element);
-        const origin_company = companyField?.innerText.trim() || null;
+  const [jobs, pageInfo] = await Promise.all([
+    extractJobCards(page, config.selectors),
+    page.evaluate(() => {
+      const text = document.body?.innerText || '';
+      const range = text.match(/([\d,]+)\s*件中\s*([\d,]+)\s*～\s*([\d,]+)\s*件を表示中/);
+      const total = text.match(/([\d,]+)\s*件中/);
 
-        return title
-          ? { title, origin_company, url: titleLink.href }
-          : null;
-      })
-      .filter(job => job !== null);
+      return {
+        total: total ? Number(total[1].replace(/,/g, '')) : null,
+        start: range ? Number(range[2].replace(/,/g, '')) : null,
+        end: range ? Number(range[3].replace(/,/g, '')) : null,
+      };
+    }),
+  ]);
 
-    return {
-      jobs,
-      total: total ? Number(total[1].replace(/,/g, '')) : null,
-      start: range ? Number(range[2].replace(/,/g, '')) : null,
-      end: range ? Number(range[3].replace(/,/g, '')) : null,
-    };
-  }, config.selectors);
+  return { jobs, ...pageInfo };
 }
 
 async function scrape(page) {
@@ -126,9 +107,7 @@ async function scrape(page) {
       );
     }
 
-    const pageSignature = pageResult.jobs
-      .map(job => job.url || `${job.title}\u0000${job.origin_company || ''}`)
-      .join('\n');
+    const pageSignature = buildPageSignature(pageResult.jobs);
 
     if (seenPages.has(pageSignature)) {
       throw new Error(`${config.name}の${pageNumber}ページ目が既取得ページと重複しています`);

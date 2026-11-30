@@ -16,6 +16,18 @@ async function assertSuccessfulNavigation(page, response, sourceName, sourceHost
   }
 }
 
+async function navigateToUrl(page, url, sourceName, sourceHost) {
+  let response;
+  try {
+    response = await page.goto(url);
+  } catch (error) {
+    throw new Error(`${sourceName}ページへの遷移に失敗しました (${url}): ${error.message}`);
+  }
+
+  await assertSuccessfulNavigation(page, response, sourceName, sourceHost, url);
+}
+
 module.exports = {
   assertSuccessfulNavigation,
+  navigateToUrl,
 };

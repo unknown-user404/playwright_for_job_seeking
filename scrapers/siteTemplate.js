@@ -1,3 +1,6 @@
+const { navigateToUrl } = require('./pageChecks');
+const { buildPageSignature, extractJobCards } = require('./jobCards');
+
 const config = {
   name: 'サイト名を設定',
   source: 'ドメイン名を設定',
@@ -15,31 +18,14 @@ const config = {
 };
 
 async function navigateToPage(page, pageNumber) {
-  await page.goto(`${config.baseUrl}${pageNumber}`);
+  const url = `${config.baseUrl}${pageNumber}`;
+  await navigateToUrl(page, url, config.name, config.source);
 
   // SPAの場合は、ここにサイト固有の描画待ち処理を追加します。
 }
 
 async function extractJobs(page) {
-  return page.evaluate(selectors => {
-    return Array.from(document.querySelectorAll(selectors.cards))
-      .map(card => {
-        const titleLink = card.querySelector(selectors.title);
-        const title = titleLink?.innerText.trim();
-        const companyLink = selectors.companyLinks
-          .map(selector => card.querySelector(selector))
-          .find(element => element);
-        const companyField = companyLink || selectors.companyFields
-          .map(selector => card.querySelector(selector))
-          .find(element => element);
-        const origin_company = companyField?.innerText.trim() || null;
-
-        return title
-          ? { title, origin_company, url: titleLink.href || null }
-          : null;
-      })
-      .filter(job => job !== null);
-  }, config.selectors);
+  return extractJobCards(page, config.selectors);
 }
 
 async function scrape(page) {
@@ -62,9 +48,7 @@ async function scrape(page) {
       break;
     }
 
-    const pageSignature = pageJobs
-      .map(job => job.url || `${job.title}\u0000${job.origin_company || ''}`)
-      .join('\n');
+    const pageSignature = buildPageSignature(pageJobs);
 
     if (seenPages.has(pageSignature)) {
       console.log(`${pageNumber}ページ目が既取得ページと同じ内容のため終了`);
