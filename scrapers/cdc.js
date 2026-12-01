@@ -81,7 +81,7 @@ async function extractDetailText(page, job) {
 
   // サイトへの連続アクセスを避けてから詳細ページを開きます。
   await page.waitForTimeout(config.detailRequestDelayMs);
-  await navigateToUrl(page, job.url);
+  await navigateToUrl(page, job.url, config.name, config.source);
 
   try {
     // 詳細ページの本文がDOMに現れるまで待ちます。
@@ -108,7 +108,7 @@ async function scrape(page) {
   // 検索結果の総数を基準に、最後のページまで順番に取得します。
   for (let pageNumber = 1; totalJobs === null || (pageNumber - 1) * config.pageSize < totalJobs; pageNumber++) {
     const pageUrl = buildPageUrl(pageNumber);
-    await navigateToUrl(page, pageUrl);
+    await navigateToUrl(page, pageUrl, config.name, config.source);
     await waitForSearchResults(page, pageNumber);
     const pageResult = await extractJobs(page);
 

@@ -22,3 +22,24 @@ test('the unconfigured template fails closed', async () => {
     /scrapers\/siteTemplate\.js のサイト情報を設定してください/,
   );
 });
+
+// CDCの一覧ページ遷移で、共通チェックにサイト名とホスト名を渡すことを確認します。
+test('the CDC scraper validates navigation with its configured site details', async () => {
+  let currentUrl = '';
+  const page = {
+    goto: async url => {
+      currentUrl = url;
+      return { ok: () => true };
+    },
+    url: () => currentUrl,
+    locator: () => ({ count: async () => 0 }),
+    waitForFunction: async () => {
+      throw new Error('test page has no search results');
+    },
+  };
+
+  await assert.rejects(
+    cdc.scrape(page),
+    /キャリアITの検索結果が表示されませんでした/,
+  );
+});
